@@ -23,6 +23,13 @@
   li.done span { text-decoration:line-through; color:var(--muted); }
   .del { background:transparent; color:var(--muted); padding:4px 8px; }
   .count { margin-top:12px; color:var(--muted); font-size:14px; }
+  input[type=date] { padding:10px 8px; border:1px solid var(--line); border-radius:8px; background:transparent; color:var(--text); font-size:14px; color-scheme: light dark; }
+  .row2 { display:flex; gap:8px; margin-top:8px; align-items:center; color:var(--muted); font-size:14px; }
+  .due { font-size:13px; color:var(--muted); white-space:nowrap; }
+  .due.soon { color:#d97706; font-weight:600; }
+  .due.over { color:#dc2626; font-weight:600; }
+  li.done .due { color:var(--muted); font-weight:normal; }
+  @media (max-width:420px) { li { flex-wrap:wrap; } }
 </style>
 </head>
 <body>
@@ -33,6 +40,10 @@
       <input id="input" type="text" placeholder="할 일을 입력하세요" autocomplete="off">
       <button type="submit">추가</button>
     </form>
+    <div class="row2">
+      <label for="due">마감일</label>
+      <input id="due" type="date">
+    </div>
     <ul id="list"></ul>
     <div class="count" id="count"></div>
   </div>
@@ -42,15 +53,36 @@
   let todos = [];
   try { todos = JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) {}
   if (!todos.length) todos = [
-    { text: 'Claude Code 사용해 보기', done: true },
-    { text: '이 앱에 기능 하나 추가해 달라고 요청하기', done: false },
+    { text: 'Claude Code 사용해 보기', done: true, due: '' },
+    { text: '이 앱에 기능 하나 추가해 달라고 요청하기', done: false, due: '' },
   ];
+
+  // 오늘 날짜를 'YYYY-MM-DD' 형식으로
+  function today() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  }
+  // 마감일까지 남은 날 수 (오늘=0, 지남=음수)
+  function daysLeft(due) {
+    return Math.round((new Date(due + 'T00:00') - new Date(today() + 'T00:00')) / 86400000);
+  }
+  function dueLabel(due) {
+    const n = daysLeft(due);
+    const [, m, d] = due.split('-');
+    const date = `${Number(m)}/${Number(d)}`;
+    if (n < 0) return { text: `${date} (${-n}일 지남)`, cls: 'over' };
+    if (n === 0) return { text: `${date} (오늘 마감)`, cls: 'soon' };
+    if (n <= 2) return { text: `${date} (D-${n})`, cls: 'soon' };
+    return { text: `${date} (D-${n})`, cls: '' };
+  }
 
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(todos)); } catch (e) {} };
 
   function render() {
     const list = document.getElementById('list');
     list.innerHTML = '';
+    // 마감일이 가까운 순으로 정렬 (마감일 없는 항목은 맨 뒤)
+    todos.sort((a, b) => (a.due || '9999') < (b.due || '9999') ? -1 : (a.due || '9999') > (b.due || '9999') ? 1 : 0);
     todos.forEach((t, i) => {
       const li = document.createElement('li');
       if (t.done) li.className = 'done';
@@ -62,7 +94,16 @@
       const del = document.createElement('button');
       del.className = 'del'; del.textContent = '삭제';
       del.onclick = () => { todos.splice(i, 1); save(); render(); };
-      li.append(cb, span, del);
+      li.append(cb, span);
+      if (t.due) {
+        const info = dueLabel(t.due);
+        const due = document.createElement('span');
+        due.className = 'due ' + info.cls;
+        due.style.flex = '0';
+        due.textContent = info.text;
+        li.append(due);
+      }
+      li.append(del);
       list.append(li);
     });
     const left = todos.filter(t => !t.done).length;
@@ -74,8 +115,10 @@
     const input = document.getElementById('input');
     const text = input.value.trim();
     if (!text) return;
-    todos.push({ text, done: false });
+    const dueInput = document.getElementById('due');
+    todos.push({ text, done: false, due: dueInput.value });
     input.value = '';
+    dueInput.value = '';
     save(); render();
   };
 
