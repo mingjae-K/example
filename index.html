@@ -81,8 +81,13 @@
   function render() {
     const list = document.getElementById('list');
     list.innerHTML = '';
-    // 마감일이 가까운 순으로 정렬 (마감일 없는 항목은 맨 뒤)
-    todos.sort((a, b) => (a.due || '9999') < (b.due || '9999') ? -1 : (a.due || '9999') > (b.due || '9999') ? 1 : 0);
+    // 정렬: 완료 안 한 항목 먼저, 완료한 항목은 맨 아래
+    // 같은 그룹 안에서는 마감일이 가까운 순 (마감일 없는 항목은 뒤)
+    todos.sort((a, b) => {
+      if (a.done !== b.done) return a.done ? 1 : -1;
+      const da = a.due || '9999', db = b.due || '9999';
+      return da < db ? -1 : da > db ? 1 : 0;
+    });
     todos.forEach((t, i) => {
       const li = document.createElement('li');
       if (t.done) li.className = 'done';
