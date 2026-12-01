@@ -9,4 +9,4 @@
 
 - 기본 작업은 메인 모델(Sonnet)이 한다. (`.claude/settings.json`의 `model`)
 - 복잡한 계획을 세울 때, 같은 오류가 반복될 때, 작업을 끝냈다고 말하기 전 결과 검토가 필요할 때는 어드바이저(Opus)에게 조언을 구한다. (`.claude/settings.json`의 `advisorModel`)
-- 파일 찾기, 단어 검색, 웹페이지 읽기 같은 단순 작업은 `haiku-helper` 서브에이전트(Haiku)에게 맡긴다.
+- 파일 찾기, 단어 검색, 웹페이지 읽기 같은 단순 조회 작업은 기본 제공 Explore/web-fetch 대신 `haiku-helper` 서브에이전트(Haiku)에게 맡긴다.
